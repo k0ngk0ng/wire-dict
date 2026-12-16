@@ -1,0 +1,93 @@
+name: macOS
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  build:
+    name: Test and build arm64
+    runs-on: macos-26
+    timeout-minutes: 25
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check release tag
+        if: github.ref_type == 'tag'
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "WIREDICT_VERSION=$(echo "$GITHUB_REF_NAME" | cut -c2-)" >> "$GITHUB_ENV"
+      - name: Install build dependencies
+        run: |
+          test "$(uname -m)" = arm64
+          brew install lzo libogg speex libvorbis shellcheck
+          brew list --versions lzo libogg speex libvorbis
+          /Library/Developer/CommandLineTools/usr/bin/swiftc --version
+      - name: Lint
+        run: bash Tools/lint.sh
+      - name: Exercise lookups, keyboard shortcuts and offline restart
+        run: bash Tests/run.sh
+      - name: Build and check application
+        run: |
+          bash Tools/build.sh release
+          bash Tools/package.sh
+      - name: Attach test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tests
+          path: Results/
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Store packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: packages
+          path: |
+            Release/*.zip
+            Release/*.sha256
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: packages
+          path: packages
+      - name: Verify assets and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        working-directory: packages
+        run: |
+          version=$(echo "$GITHUB_REF_NAME" | cut -c2-)
+          sha256sum --check "WireDict-$version-arm64.zip.sha256" "WireDict-$version-source.zip.sha256"
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "WireDict $GITHUB_REF_NAME" \
+            --notes "适用于 Apple 芯片 Mac，最低系统版本为 macOS 26。下载 arm64.zip 后解压。应用采用临时签名，未经 Apple 公证。源码及 SHA-256 校验文件见下方附件。词典需自行提供。" \
+            --generate-notes \
+            "WireDict-$version-arm64.zip" "WireDict-$version-source.zip" \
+            "WireDict-$version-arm64.zip.sha256" "WireDict-$version-source.zip.sha256"

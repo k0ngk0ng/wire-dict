@@ -1,0 +1,11 @@
+.build/
+Results/
+Release/
+.DS_Store
+*.mdx
+*.mdd
+*.sqlite*
+docs/*
+!docs/preview.png
+__pycache__/
+*.pyc
