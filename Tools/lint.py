@@ -7,9 +7,9 @@ from pathlib import Path
 
 
 rules = {
-    ".swift": ({"Sources", "Tests"}, r"[A-Z][A-Za-z0-9]*", r"^\s*(?://|/\*)|\b(?:try!|fatalError\(|unsafeBitCast\([^,]+,\s*to:\s*UnsafePointer)"),
+    ".swift": ({"Sources", "Tests", "iOS"}, r"[A-Z][A-Za-z0-9]*", r"^\s*(?://|/\*)|\b(?:try!|fatalError\(|unsafeBitCast\([^,]+,\s*to:\s*UnsafePointer)"),
     ".c": ({"Sources"}, r"[A-Z][A-Za-z0-9]*", r"//|/\*|\b(?:gets|sprintf|strcpy|system)\s*\("),
-    ".h": ({"Sources"}, r"[A-Z][A-Za-z0-9]*", r"//|/\*|\b(?:gets|sprintf|strcpy|system)\s*\("),
+    ".h": ({"Sources","iOS"}, r"[A-Z][A-Za-z0-9]*", r"//|/\*|\b(?:gets|sprintf|strcpy|system)\s*\("),
     ".py": ({"Tools", "Tests"}, r"[a-z][a-z0-9_]*", r"^\s*(?:exec|eval)\s*\("),
     ".sh": ({"Tools", "Tests"}, r"[a-z][a-z0-9_]*", r"^\s*(?:#|eval\s|sudo\s|rm\s+-\w*f)"),
     ".yml": ({".github/workflows"}, r"[a-z][a-z0-9-]*", r"^\s*#|^\s*permissions:\s*write-all|^\s*pull_request_target:"),

@@ -107,7 +107,7 @@ struct Shelf {
         return files.filter { seen.insert($0.standardizedFileURL.path).inserted }
     }
 
-    func install(_ url: URL, replaces old: Book?) throws -> Book {
+    func install(_ url: URL, replaces old: Book?, origin: String? = nil) throws -> Book {
         let parent = url.deletingLastPathComponent()
         let stem = url.deletingPathExtension().lastPathComponent.lowercased()
         let children = try fm.contentsOfDirectory(
@@ -135,7 +135,7 @@ struct Shelf {
             } else if props.isRegularFile == true
                 && [
                     "css", "js", "ttf", "otf", "woff", "woff2", "png", "jpg", "gif", "svg", "webp", "jpeg", "ico", "mp3",
-                    "wav", "spx", "ogg",
+                    "wav", "spx", "ogg", "aac", "m4a",
                 ].contains(ext)
             {
                 extras.append(child)
@@ -180,7 +180,7 @@ struct Shelf {
         }
         try db.run("CREATE INDEX keys ON terms(vol,key); COMMIT")
         var book = Book(
-            id: id, origin: url.path, title: title, files: sources.map(\.lastPathComponent), count: count,
+            id: id, origin: origin ?? url.path, title: title, files: sources.map(\.lastPathComponent), count: count,
             enabled: old?.enabled ?? true, group: old?.group ?? "")
         if let max = ordered.last, max + 1 != ordered.count {
             book.warning = "资源包不连续，请检查缺失的 MDD 分卷"

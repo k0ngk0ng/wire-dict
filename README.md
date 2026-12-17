@@ -1,8 +1,21 @@
 # WireDict
 
-WireDict 是为 Apple 芯片 Mac 开发的离线词典。使用 SwiftUI、AppKit 和系统 WebKit，支持 macOS 26 及以上版本。这个版本针对 GoldenDict 的 MDX/MDD 词库。
+WireDict 是适用于 iPhone、iPad 和 Apple 芯片 Mac 的离线词典，支持 GoldenDict 用户常用的 MDX/MDD 词库。三个平台共用 Swift 词典引擎、SQLite 索引和 WebKit 词条视图。最低系统版本为 iOS 17、iPadOS 17 或 macOS 26。
 
-## 开始查词
+## 在 iPhone 和 iPad 上使用
+
+从源码打开 `WireDict.xcodeproj`，选择 WireDict 目标，在「Signing & Capabilities」中选择自己的开发团队和可用的 Bundle Identifier。选择已配对的 iPhone 或 iPad，按 ⌘R 构建并运行。真机安装需要 Apple 开发签名。GitHub Actions 的 `ios-packages` 包含未签名的真机 IPA、Apple 芯片模拟器应用和校验文件。未签名的 IPA 无法直接安装到普通 iPhone。
+
+### 从云盘导入词典
+
+1. 在「文件 → 浏览 → 位置」启用 iCloud 云盘或已登录的 OneDrive、Google Drive、Dropbox 等文件提供商。参见 [Apple 的第三方云服务设置说明](https://support.apple.com/zh-cn/102238)。
+2. 在 WireDict 中点「选择词典文件夹」，打开对应的云盘并选定词典所在目录。也可以在「词典库」中点右上角的加号。
+3. 如果云盘不支持文件夹选择，点「选择 MDX 和 MDD」，同时选中词典、配套资源和样式表，例如 `Book.mdx`、`Book.mdd`、`Book.1.mdd`、`Book.css`。也可稍后单独选中同名 MDD 补卷。
+4. 等待词头索引完成即可查词。全文索引会在后台逐本生成。iPhone 点候选词进入阅读页，iPad 宽屏可在左右分栏中浏览。
+
+应用按系统授权读取所选内容，保存独立离线副本，不要求在 WireDict 中输入云盘账号。导入前请确认设备有足够空间。更新时重新选择原文件，应用会询问是否更新同名词典。词库、收藏和历史保留在本机，不会自动双向同步。移除词典仅影响本机副本。原始词典请另行保存。
+
+## 在 Mac 上使用
 
 从 [GitHub Releases](https://github.com/k0ngk0ng/wire-dict/releases/latest) 下载以 `-arm64.zip` 结尾的文件，解压后把 `WireDict.app` 放入「应用程序」并打开。如果左侧已有历史记录、右侧显示词典数量，直接按 ⌘L 查词即可。首次使用可以点击「从经典版迁移」，也可以拖入包含 MDX、MDD 及配套样式的文件夹。首次导入时，先生成词头索引，再后台建立全文索引。
 
@@ -33,7 +46,7 @@ WireDict 运行时，按住 ⌘，在半秒内按两次 F11，主窗口会出现
 | 发音 | ⇧⌘P |
 | 展开或收起侧栏 | ⇧⌘S |
 
-## 数据与限制
+## Mac 数据与格式限制
 
 新版数据在 `~/Library/Application Support/WireDict`。退出应用后，可以整体备份或恢复该目录。`Preferences.json` 保存设置、历史、收藏和词典顺序。`Library` 保存导入的词典副本与索引。词典更新时在「词典库」从原路径更新。云端文件首次导入需要下载完成，之后可用本地副本离线查词。
 
@@ -45,10 +58,15 @@ WireDict 运行时，按住 ⌘，在半秒内按两次 F11，主窗口会出现
 
 ## 构建与验证
 
+iOS 版使用 Xcode 26 或更新版本。iOS 应用本身不依赖 Homebrew。构建脚本默认使用 `/Applications/Xcode.app`，也可以传入 `DEVELOPER_DIR`。模拟器验收使用已安装的 iOS 运行时和自制样本，运行时会创建专用测试设备并在结束时删除。
+
 在项目目录执行。当前构建环境为 Apple Silicon、Command Line Tools 的 Swift 6.3.3 和 macOS 26.5 SDK。构建脚本使用 `/opt/homebrew/opt` 下的 lzo 2.10、libogg 1.3.6、speex 1.2.1、libvorbis 1.3.7 静态库。测试还需要 Python 3，代码检查使用 ShellCheck、swift-format 和 clang-format。
 
 | 命令 | 作用 |
 | --- | --- |
+| `bash Tools/ios.sh all` | 在 `Release/` 构建未签名的 iOS 真机包与 arm64 模拟器应用 |
+| `bash Tests/ios.sh` | 在 iPhone 和 iPad 模拟器验证文件导入、联查、图片、音频解码、历史、收藏和离线重启 |
+| `bash Tests/cloud.sh` | 在 macOS 使用真实文件协调接口和合成样本测试导入、补卷、拒绝损坏更新和断开源目录 |
 | `bash Tools/lint.sh` | 验证目录、命名、格式、禁用写法和应用属性 |
 | `bash Tests/run.sh` | 自动启动测试应用，验证分卷词典、音频、深浅色、界面操作和离线重启。使用独立样本，不修改个人词库 |
 | `bash Tests/scale.sh` | 生成 9 本合成词典并测试180 万条词目的索引和查询耗时 |
@@ -63,7 +81,7 @@ WireDict 运行时，按住 ⌘，在半秒内按两次 F11，主窗口会出现
 
 ## 自动发布
 
-向 `main` 推送或提交合并请求会触发 macOS 26 arm64 构建、检查和端到端测试。推送符合 `v主版本.次版本.修订号` 格式的标签后，GitHub Actions 会将标签版本写入应用。所有检查通过后，工作流发布同名 GitHub Release，附上应用、源码和 SHA-256 校验文件。工作流使用 GitHub 提供的临时令牌，仅发布任务有仓库写权限。
+向 `main` 推送或提交合并请求会并行运行 macOS 和 iOS 构建及端到端测试。iOS 构建包和测试证据保存在对应的 Actions 运行记录中。推送符合 `v主版本.次版本.修订号` 格式的标签后，GitHub Actions 会将标签版本写入应用。所有检查通过后，工作流发布同名 GitHub Release，附上 macOS 应用、跨平台源码和 SHA-256 校验文件。工作流使用 GitHub 提供的临时令牌，仅发布任务有仓库写权限。
 
 ## 来源与许可
 

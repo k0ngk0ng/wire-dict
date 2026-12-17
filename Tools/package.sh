@@ -32,6 +32,11 @@ for folder in Sources Resources Tests Tools .github/workflows; do
         esac
     done
 done
+mkdir -p .build/verify/wire-dict/iOS .build/verify/wire-dict/WireDict.xcodeproj/xcshareddata/xcschemes
+cp iOS/*.swift iOS/*.h iOS/*.plist iOS/*.xcprivacy .build/verify/wire-dict/iOS/
+ditto --norsrc iOS/Assets.xcassets .build/verify/wire-dict/iOS/Assets.xcassets
+cp WireDict.xcodeproj/project.pbxproj .build/verify/wire-dict/WireDict.xcodeproj/
+cp WireDict.xcodeproj/xcshareddata/xcschemes/WireDict.xcscheme .build/verify/wire-dict/WireDict.xcodeproj/xcshareddata/xcschemes/
 mkdir -p .build/verify/wire-dict/docs
 cp docs/preview.png .build/verify/wire-dict/docs/
 cp .gitignore .swift-format .clang-format README.md LICENSE.txt .build/verify/wire-dict/

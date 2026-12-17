@@ -80,6 +80,12 @@ enum Block {
         switch type {
         case 0: output = body
         case 0x0100_0000, 0x0200_0000:
+            #if os(iOS) || PORTABLE_LZO
+                if type == 0x0100_0000 {
+                    output = try LZO.expand(body, size: length)
+                    break
+                }
+            #endif
             output = Data(count: length)
             var size = UInt(length)
             let result = output.withUnsafeMutableBytes { (dest: UnsafeMutableRawBufferPointer) -> Int32 in
@@ -87,7 +93,9 @@ enum Block {
                     guard let src = source.bindMemory(to: UInt8.self).baseAddress,
                         let dst = dest.bindMemory(to: UInt8.self).baseAddress
                     else { return -1 }
-                    if type == 0x0100_0000 { return lzo1x_decompress_safe(src, UInt(source.count), dst, &size, nil) }
+                    #if !os(iOS) && !PORTABLE_LZO
+                        if type == 0x0100_0000 { return lzo1x_decompress_safe(src, UInt(source.count), dst, &size, nil) }
+                    #endif
                     return uncompress(dst, &size, src, UInt(source.count))
                 }
             }

@@ -9,3 +9,9 @@ docs/*
 !docs/preview.png
 __pycache__/
 *.pyc
+xcuserdata/
+*.xcuserstate
+*.xcworkspace/
+*.mobileprovision
+*.p12
+DerivedData/

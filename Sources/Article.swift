@@ -61,10 +61,18 @@ final class ArticleHandler: NSObject, WKURLSchemeHandler, WKScriptMessageHandler
             decisionHandler(.allow)
         } else {
             if action.navigationType == .linkActivated, ["https", "http"].contains(scheme), let url {
-                NSWorkspace.shared.open(url)
+                openExternal(url)
             }
             decisionHandler(.cancel)
         }
+    }
+
+    private func openExternal(_ url: URL) {
+        #if os(macOS)
+            NSWorkspace.shared.open(url)
+        #else
+            UIApplication.shared.open(url)
+        #endif
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -85,58 +93,64 @@ final class ArticleHandler: NSObject, WKURLSchemeHandler, WKScriptMessageHandler
             }
         case "lookup", "background":
             guard !value.isEmpty, value.count < 512 else { return }
-            if popup { desk.owner?.quick(value) } else { desk.open(value, background: action == "background") }
+            #if os(macOS)
+                if popup { desk.owner?.quick(value) } else { desk.open(value, background: action == "background") }
+            #else
+                desk.open(value, keepSearch: true)
+            #endif
         case "play": if entries.indices.contains(index) { desk.play(value, entries[index].book) }
         case "pronounce": desk.pronounce(expected, entries: entries)
         case "link":
-            if let url = URL(string: value), ["https", "http"].contains(url.scheme) { NSWorkspace.shared.open(url) }
+            if let url = URL(string: value), ["https", "http"].contains(url.scheme) { openExternal(url) }
         default: break
         }
     }
 }
 
-struct ArticleView: NSViewRepresentable {
-    @ObservedObject var desk: Desk
-    var popup = false
-    var popupEntries = [Entry]()
-    var popupWord = ""
-    var popupID = UUID()
+#if os(macOS)
+    struct ArticleView: NSViewRepresentable {
+        @ObservedObject var desk: Desk
+        var popup = false
+        var popupEntries = [Entry]()
+        var popupWord = ""
+        var popupID = UUID()
 
-    func makeCoordinator() -> ArticleHandler { ArticleHandler(desk, popup: popup) }
+        func makeCoordinator() -> ArticleHandler { ArticleHandler(desk, popup: popup) }
 
-    func makeNSView(context: Context) -> WKWebView {
-        let config = WKWebViewConfiguration()
-        config.websiteDataStore = .nonPersistent()
-        config.setURLSchemeHandler(context.coordinator, forURLScheme: "gdres")
-        config.userContentController.add(context.coordinator, name: "reader")
-        let view = WKWebView(frame: .zero, configuration: config)
-        view.setValue(false, forKey: "drawsBackground")
-        view.navigationDelegate = context.coordinator
-        view.allowsMagnification = true
-        if !popup { desk.web = view }
-        return view
+        func makeNSView(context: Context) -> WKWebView {
+            let config = WKWebViewConfiguration()
+            config.websiteDataStore = .nonPersistent()
+            config.setURLSchemeHandler(context.coordinator, forURLScheme: "gdres")
+            config.userContentController.add(context.coordinator, name: "reader")
+            let view = WKWebView(frame: .zero, configuration: config)
+            view.setValue(false, forKey: "drawsBackground")
+            view.navigationDelegate = context.coordinator
+            view.allowsMagnification = true
+            if !popup { desk.web = view }
+            return view
+        }
+
+        static func dismantleNSView(_ view: WKWebView, coordinator: ArticleHandler) {
+            view.stopLoading()
+            view.configuration.userContentController.removeScriptMessageHandler(forName: "reader")
+            view.navigationDelegate = nil
+        }
+
+        func updateNSView(_ view: WKWebView, context: Context) {
+            let handler = context.coordinator
+            let token = popup ? popupID : desk.generation
+            guard handler.displayed != token, popup || !desk.loading else { return }
+            let entries = popup ? popupEntries : desk.results
+            let word = popup ? popupWord : desk.current
+            handler.displayed = token
+            handler.expected = word
+            handler.entries = entries
+            let html = Layout.page(entries, word, desk.prefs, popup, token, popup ? 0 : desk.restoreY)
+            view.loadHTMLString(html, baseURL: URL(string: "gdres://reader/"))
+        }
     }
 
-    static func dismantleNSView(_ view: WKWebView, coordinator: ArticleHandler) {
-        view.stopLoading()
-        view.configuration.userContentController.removeScriptMessageHandler(forName: "reader")
-        view.navigationDelegate = nil
-    }
-
-    func updateNSView(_ view: WKWebView, context: Context) {
-        let handler = context.coordinator
-        let token = popup ? popupID : desk.generation
-        guard handler.displayed != token, popup || !desk.loading else { return }
-        let entries = popup ? popupEntries : desk.results
-        let word = popup ? popupWord : desk.current
-        handler.displayed = token
-        handler.expected = word
-        handler.entries = entries
-        let html = Layout.page(entries, word, desk.prefs, popup, token, popup ? 0 : desk.restoreY)
-        view.loadHTMLString(html, baseURL: URL(string: "gdres://reader/"))
-    }
-}
-
+#endif
 enum Layout {
     static func page(
         _ entries: [Entry], _ word: String, _ prefs: Preferences, _ popup: Bool, _ token: UUID, _ position: Double
@@ -150,7 +164,7 @@ enum Layout {
             let article = item.html.replacingOccurrences(
                 of: #"(?i)((?:src|href)\s*=\s*['"])\\+"#, with: "$1", options: .regularExpression)
             let inner = """
-                <!doctype html><html><head><meta charset="utf-8">
+                <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
                 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src gdres: data:; media-src gdres: data:; font-src gdres: data:; style-src 'unsafe-inline' gdres:; script-src 'none'; form-action 'none';">
                 <base href="gdres://\(item.id)/">
                 <style>:root{color-scheme:light dark}body{font: \(font)px/1.62 -apple-system,'PingFang SC',sans-serif;margin:0;padding:0 2px;color: #203141;overflow-wrap:anywhere}a{color:#147c9d;cursor:pointer;text-decoration:none}a:hover{text-decoration:underline}img,video,table{max-width:100%}p{margin:.5em 0}h1,h2,h3{margin:.35em 0}hr{border:none;border-top:1px solid #8498a444}@media(prefers-color-scheme:dark){body{color:#e6e9ee}a{color:#81cde7}}\(neutral)</style></head><body>\(article)</body></html>
@@ -166,7 +180,7 @@ enum Layout {
             <button class="speaker" title="\(sound ? "词典发音" : "系统朗读")" aria-label="发音" onclick="send('pronounce')"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
             """ : ""
         return """
-            <!DOCTYPE html><html lang="zh"><head><meta charset="UTF-8"><meta name="color-scheme" content="light dark"><style>
+            <!DOCTYPE html><html lang="zh"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><style>
             :root{--text:#192b38;--accent:#176c89;--muted:#647888;--border:#8296a437}
             @media(prefers-color-scheme:dark){:root{--text:#f0f2f4;--accent:#87d0ea;--muted:#afc2cc}}
             body{margin:0;font:15px -apple-system;color:var(--text)}
@@ -180,6 +194,7 @@ enum Layout {
             iframe{border:0;width:100%;display:block;height:1px}
             section{border-top:1px solid var(--border);padding-bottom:24px}
             section.closed iframe{display:none}section.closed{padding-bottom:0}
+            @media (max-width:640px){main{padding:12px 19px 48px}h1{font-size:40px;margin-bottom:15px;gap:12px}.source{min-height:44px;padding:13px 0}.speaker{width:40px;height:40px}section{padding-bottom:12px}}
             .popup .source,.popup h1{display:none}.popup section{border:0;padding:0}
             </style></head><body class="\(popup ? "popup" : "main")"><main><h1>\(word.escaped)\(pronounce)</h1>\(sections)</main>
             <script>

@@ -8,10 +8,10 @@ root = Path(__file__).resolve().parents[1]
 build = root / ".build"
 if build.is_symlink() or not (root / "Resources/Info.plist").is_file():
     sys.exit("无法确认项目目录")
-generated = {"Audio.o", "WireDict Tests.app", "LibraryCheck", "dependencies.txt", "tmp", "home", "cache", "modules", "verify"}
+generated = {"Audio.o", "ios", "WireDict Tests.app", "LibraryCheck", "dependencies.txt", "tmp", "home", "cache", "modules", "verify"}
 names = sys.argv[1:] or sorted(generated)
 for name in names:
-    if name not in generated and not re.fullmatch(r"(ui|scale)-[0-9]+", name):
+    if name not in generated and not re.fullmatch(r"(ui|scale|cloud)-[0-9]+", name):
         sys.exit("未知临时文件 " + name)
     item = build / name
     if item.is_symlink():
