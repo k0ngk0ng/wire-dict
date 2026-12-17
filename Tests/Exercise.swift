@@ -205,5 +205,6 @@ struct Exercise {
         try check(app.preferences?.isVisible == true, "原生设置窗口")
         app.preferences?.orderOut(nil)
         try await testHotkeys()
+        try await testSync()
     }
 }

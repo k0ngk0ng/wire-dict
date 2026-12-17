@@ -54,6 +54,7 @@ final class MobileSession: ObservableObject {
     @Published var completed = 0
     @Published var total = 0
     private var progressTag: UUID?
+    private var selectedURLs = [URL]()
 
     init() {
         let root = URL.applicationSupportDirectory.appendingPathComponent("WireDict")
@@ -74,7 +75,7 @@ final class MobileSession: ObservableObject {
 
     func receive(_ urls: [URL]) async {
         guard !urls.isEmpty else { return }
-        guard !desk.importing && pending == nil else {
+        guard !desk.importing && !desk.sources.busy && pending == nil else {
             desk.notice = "请等待当前导入完成。"
             return
         }
@@ -85,6 +86,7 @@ final class MobileSession: ObservableObject {
         page = .library
         reading = false
         desk.importing = true
+        selectedURLs = urls
         completed = 0
         total = 0
         desk.status = "正在读取文件…"
@@ -166,6 +168,11 @@ final class MobileSession: ObservableObject {
                     try? FileManager.default.removeItem(at: shelf.folder(book))
                     throw error
                 }
+                if batch.sources.contains(file) {
+                    do { try desk.sources.link(selectedURLs, to: [book], enable: desk.sources.enabled) } catch {
+                        desk.sources.error = "无法保留来源权限，请在设置中重新关联原件。"
+                    }
+                }
                 if let old { try? FileManager.default.removeItem(at: shelf.folder(old)) }
                 if !book.warning.isEmpty { failures.append(book.title + " · " + book.warning) }
             } catch { failures.append(name + " · " + error.localizedDescription) }
@@ -184,12 +191,14 @@ final class MobileSession: ObservableObject {
         new.books = books
         try JSONEncoder().encode(new).write(to: desk.config, options: .atomic)
         desk.prefs = new
+        desk.cloud.changed()
     }
 
     func remove(_ book: Book) {
         guard !desk.importing else { return }
         do {
             try commit(desk.books.filter { $0.id != book.id })
+            desk.sources.forget(book)
             desk.refresh()
             try FileManager.default.removeItem(at: desk.shelf.folder(book))
         } catch { desk.notice = error.localizedDescription }

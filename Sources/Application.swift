@@ -76,6 +76,18 @@ final class Application: NSObject, NSApplicationDelegate, NSWindowDelegate {
         show()
         desk.startBody()
         #if !EXERCISE
+            desk.startSync()
+            if CommandLine.arguments.contains("--enable-icloud") {
+                Task {
+                    do { try desk.sources.useImportedFolders() } catch { desk.sources.error = error.localizedDescription }
+                    await desk.enableDrive()
+                    await desk.sources.refresh()
+                    if desk.cloud.error != nil || desk.sources.error != nil {
+                        desk.settingsPage = 5
+                        settings()
+                    }
+                }
+            }
             if CommandLine.arguments.contains("--select-legacy") {
                 DispatchQueue.main.async {
                     let source = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".goldendict")
@@ -117,6 +129,12 @@ final class Application: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     exit(2)
                 }
             }
+        #endif
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        #if !EXERCISE
+            Task { await desk.syncNow() }
         #endif
     }
 

@@ -11,7 +11,7 @@ app="$ROOT/Release/WireDict.app"
 flags=(-O -whole-module-optimization)
 if [[ "${1:-release}" == test ]]; then
     app="$ROOT/.build/WireDict Tests.app"
-    flags=(-Onone -D EXERCISE Tests/Exercise.swift Tests/HotkeyExercise.swift)
+    flags=(-Onone -D EXERCISE Tests/Exercise.swift Tests/HotkeyExercise.swift Tests/SyncExercise.swift)
 fi
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 libs=/opt/homebrew/opt

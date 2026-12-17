@@ -52,6 +52,9 @@ final class Desk: ObservableObject {
     @Published var settingsPage = 0
     let shelf: Shelf
     let config: URL
+    lazy var cloud = CloudSync(self)
+    lazy var sources = SourceWatch(self)
+    var syncClock: Task<Void, Never>?
     #if os(macOS)
         weak var owner: Application?
     #endif
@@ -119,14 +122,17 @@ final class Desk: ObservableObject {
     }
 
     func save() {
-        do { try JSONEncoder().encode(prefs).write(to: config, options: .atomic) } catch {
+        do {
+            try JSONEncoder().encode(prefs).write(to: config, options: .atomic)
+            cloud.changed()
+        } catch {
             notice = "设置未保存，" + error.localizedDescription
         }
     }
 
     #if os(macOS)
         func add(_ urls: [URL]) async {
-            guard !importing else { return }
+            guard !importing && !sources.busy else { return }
             importing = true
             status = "正在查找词典…"
             var failures = [String]()

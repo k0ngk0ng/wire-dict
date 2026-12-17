@@ -8,7 +8,7 @@ struct SettingsView: View {
     @State private var clear = false
     let pages = [
         ("词典库", "books.vertical"), ("外观", "textformat.size"), ("取词与发音", "speaker.wave.2"), ("快捷键", "command"),
-        ("数据与隐私", "lock"),
+        ("数据与隐私", "lock"), ("云盘同步", "icloud"),
     ]
     var body: some View {
         HStack(spacing: 0) {
@@ -50,6 +50,7 @@ struct SettingsView: View {
                         case 1: appearance
                         case 2: integration
                         case 3: shortcuts
+                        case 5: SyncSettings(desk)
                         default: privacy
                         }
                     }.formStyle(.grouped).scrollContentBackground(.hidden)
@@ -141,6 +142,7 @@ struct SettingsView: View {
                             if let book = pending {
                                 desk.prefs.books.removeAll { $0.id == book.id }
                                 changed()
+                                desk.sources.forget(book)
                                 do {
                                     try FileManager.default.trashItem(at: desk.shelf.folder(book), resultingItemURL: nil)
                                 } catch { desk.notice = error.localizedDescription }

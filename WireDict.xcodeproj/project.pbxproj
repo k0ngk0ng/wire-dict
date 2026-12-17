@@ -3,6 +3,12 @@
     classes = {};
     objectVersion = 56;
     objects = {
+        A1BC00000000000000000120 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Cloud.swift"; sourceTree = SOURCE_ROOT; };
+        A1BC00000000000000000220 = { isa = PBXBuildFile; fileRef = A1BC00000000000000000120; };
+        A1BC00000000000000000121 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CloudSettings.swift"; sourceTree = SOURCE_ROOT; };
+        A1BC00000000000000000221 = { isa = PBXBuildFile; fileRef = A1BC00000000000000000121; };
+        A1BC00000000000000000122 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/SourceWatch.swift"; sourceTree = SOURCE_ROOT; };
+        A1BC00000000000000000222 = { isa = PBXBuildFile; fileRef = A1BC00000000000000000122; };
         A1BC00000000000000000100 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Archive.swift"; sourceTree = SOURCE_ROOT; };
         A1BC00000000000000000200 = { isa = PBXBuildFile; fileRef = A1BC00000000000000000100; };
         A1BC00000000000000000101 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Block.swift"; sourceTree = SOURCE_ROOT; };
@@ -13,7 +19,7 @@
         A1BC00000000000000000203 = { isa = PBXBuildFile; fileRef = A1BC00000000000000000103; };
         A1BC00000000000000000104 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Desk.swift"; sourceTree = SOURCE_ROOT; };
         A1BC00000000000000000204 = { isa = PBXBuildFile; fileRef = A1BC00000000000000000104; };
-        A1BC00000000000000000105 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "iOS/FileImport.swift"; sourceTree = SOURCE_ROOT; };
+        A1BC00000000000000000105 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/FileImport.swift"; sourceTree = SOURCE_ROOT; };
         A1BC00000000000000000205 = { isa = PBXBuildFile; fileRef = A1BC00000000000000000105; };
         A1BC00000000000000000106 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "iOS/LZO.swift"; sourceTree = SOURCE_ROOT; };
         A1BC00000000000000000206 = { isa = PBXBuildFile; fileRef = A1BC00000000000000000106; };
@@ -32,11 +38,11 @@
         A1BC00000000000000000113 = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "iOS/Bridge.h"; sourceTree = SOURCE_ROOT; };
         A1BC00000000000000000114 = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "iOS/Info.plist"; sourceTree = SOURCE_ROOT; };
         A1BC00000000000000000001 = { isa = PBXProject; attributes = { LastSwiftUpdateCheck = 2600; LastUpgradeCheck = 2600; }; buildConfigurationList = A1BC00000000000000000010; compatibilityVersion = "Xcode 14.0"; developmentRegion = "zh-Hans"; knownRegions = (en, "zh-Hans", Base); mainGroup = A1BC00000000000000000002; productRefGroup = A1BC00000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (A1BC00000000000000000004); };
-        A1BC00000000000000000002 = { isa = PBXGroup; children = (A1BC00000000000000000100, A1BC00000000000000000101, A1BC00000000000000000102, A1BC00000000000000000103, A1BC00000000000000000104, A1BC00000000000000000105, A1BC00000000000000000106, A1BC00000000000000000107, A1BC00000000000000000108, A1BC00000000000000000109, A1BC00000000000000000110, A1BC00000000000000000111, A1BC00000000000000000112, A1BC00000000000000000113, A1BC00000000000000000114, A1BC00000000000000000003); sourceTree = "<group>"; };
+        A1BC00000000000000000002 = { isa = PBXGroup; children = (A1BC00000000000000000120, A1BC00000000000000000121, A1BC00000000000000000122, A1BC00000000000000000100, A1BC00000000000000000101, A1BC00000000000000000102, A1BC00000000000000000103, A1BC00000000000000000104, A1BC00000000000000000105, A1BC00000000000000000106, A1BC00000000000000000107, A1BC00000000000000000108, A1BC00000000000000000109, A1BC00000000000000000110, A1BC00000000000000000111, A1BC00000000000000000112, A1BC00000000000000000113, A1BC00000000000000000114, A1BC00000000000000000003); sourceTree = "<group>"; };
         A1BC00000000000000000003 = { isa = PBXGroup; children = (A1BC00000000000000000005); name = Products; sourceTree = "<group>"; };
         A1BC00000000000000000004 = { isa = PBXNativeTarget; buildConfigurationList = A1BC00000000000000000011; buildPhases = (A1BC00000000000000000006, A1BC00000000000000000007, A1BC00000000000000000008); buildRules = (); dependencies = (); name = WireDict; productName = WireDict; productReference = A1BC00000000000000000005; productType = "com.apple.product-type.application"; };
         A1BC00000000000000000005 = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WireDict.app; sourceTree = BUILT_PRODUCTS_DIR; };
-        A1BC00000000000000000006 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A1BC00000000000000000200, A1BC00000000000000000201, A1BC00000000000000000202, A1BC00000000000000000203, A1BC00000000000000000204, A1BC00000000000000000205, A1BC00000000000000000206, A1BC00000000000000000207, A1BC00000000000000000208, A1BC00000000000000000209, A1BC00000000000000000210); runOnlyForDeploymentPostprocessing = 0; };
+        A1BC00000000000000000006 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A1BC00000000000000000220, A1BC00000000000000000221, A1BC00000000000000000222, A1BC00000000000000000200, A1BC00000000000000000201, A1BC00000000000000000202, A1BC00000000000000000203, A1BC00000000000000000204, A1BC00000000000000000205, A1BC00000000000000000206, A1BC00000000000000000207, A1BC00000000000000000208, A1BC00000000000000000209, A1BC00000000000000000210); runOnlyForDeploymentPostprocessing = 0; };
         A1BC00000000000000000007 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
         A1BC00000000000000000008 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A1BC00000000000000000211, A1BC00000000000000000212); runOnlyForDeploymentPostprocessing = 0; };
         A1BC00000000000000000010 = { isa = XCConfigurationList; buildConfigurations = (A1BC00000000000000000012, A1BC00000000000000000013); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
@@ -67,8 +73,8 @@
                 GENERATE_INFOPLIST_FILE = YES;
                 INFOPLIST_FILE = iOS/Info.plist;
                 INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-                CURRENT_PROJECT_VERSION = 1;
-                MARKETING_VERSION = 1.1.0;
+                CURRENT_PROJECT_VERSION = 2;
+                MARKETING_VERSION = 1.2.0;
                 PRODUCT_BUNDLE_IDENTIFIER = app.wiredict.ios;
                 PRODUCT_NAME = WireDict;
                 SWIFT_OBJC_BRIDGING_HEADER = iOS/Bridge.h;
@@ -84,8 +90,8 @@
                 GENERATE_INFOPLIST_FILE = YES;
                 INFOPLIST_FILE = iOS/Info.plist;
                 INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-                CURRENT_PROJECT_VERSION = 1;
-                MARKETING_VERSION = 1.1.0;
+                CURRENT_PROJECT_VERSION = 2;
+                MARKETING_VERSION = 1.2.0;
                 PRODUCT_BUNDLE_IDENTIFIER = app.wiredict.ios;
                 PRODUCT_NAME = WireDict;
                 SWIFT_OBJC_BRIDGING_HEADER = iOS/Bridge.h;

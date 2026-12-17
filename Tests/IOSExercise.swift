@@ -71,6 +71,7 @@
                 let folder = docs.appendingPathComponent("Provider")
                 if CommandLine.arguments.contains("--offline") {
                     try check(!FileManager.default.fileExists(atPath: folder.path), "断开来源")
+                    try check(desk.cloud.enabled, "重启保留同步目录授权")
                     try check(desk.favorites.contains("drift") && desk.history.contains("harbor"), "重启保留历史和收藏")
                     session.lookup("drift")
                     try await rendered("drift")
@@ -135,6 +136,19 @@
                 desk.type("漂移")
                 try await wait("中文全文") { desk.suggestions.contains("drift") }
                 try check(true, "全文检索")
+                let folderURL = docs.appendingPathComponent("WireDict")
+                try FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: true)
+                try desk.cloud.connect(folderURL)
+                await desk.cloud.exchange()
+                try check(desk.cloud.lastSync != nil && desk.cloud.error == nil, "同步目录写入")
+                let other = Desk(root: docs.appendingPathComponent("Second"))
+                try other.cloud.connect(folderURL)
+                await other.cloud.exchange()
+                try check(other.history.contains("harbor") && other.favorites.contains("drift"), "第二台设备获得历史和收藏")
+                other.star("paper")
+                await other.cloud.exchange()
+                await desk.cloud.exchange()
+                try check(desk.favorites.contains("paper"), "同步目录双向合并")
                 log("IMPORT_COMPLETE")
             } catch { log("FAIL " + error.localizedDescription) }
         }

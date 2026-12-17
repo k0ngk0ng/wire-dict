@@ -198,6 +198,7 @@ struct ReadingSettings: View {
                             }
                         }
                 }
+                SyncSettings(desk)
                 Section("词典") { CloudHelp() }
             }.navigationTitle("设置").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }

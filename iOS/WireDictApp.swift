@@ -3,17 +3,23 @@ import SwiftUI
 @main
 struct WireDictApp: App {
     @StateObject private var session = MobileSession()
+    @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
             MobileHome(session: session, desk: session.desk)
                 .task {
                     session.desk.startBody()
+                    session.desk.startSync()
                     #if WIRE_IOS_TESTS && targetEnvironment(simulator)
                         if CommandLine.arguments.contains("--wire-exercise") {
                             await IOSExercise(session: session).run()
                         }
                     #endif
+                }
+                .onChange(of: phase) { _, value in
+                    if value == .active { Task { await session.desk.syncNow() } }
+                    if value == .background { Task { await session.desk.cloud.exchange() } }
                 }
                 .onOpenURL { url in Task { await session.receive([url]) } }
         }
