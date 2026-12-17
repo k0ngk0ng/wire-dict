@@ -33,6 +33,9 @@ struct CloudPicker: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
         let controller = kind.controller()
         controller.delegate = context.coordinator
+        #if WIRE_IOS_TESTS && targetEnvironment(simulator)
+            IOSExercise.presentedPicker = controller
+        #endif
         return controller
     }
     func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}

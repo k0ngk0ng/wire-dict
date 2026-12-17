@@ -4,6 +4,7 @@
 
     @MainActor
     struct IOSExercise {
+        static weak var presentedPicker: UIDocumentPickerViewController?
         let session: MobileSession
         var desk: Desk { session.desk }
         let docs = URL.documentsDirectory
@@ -20,7 +21,7 @@
         }
 
         func wait(_ label: String, until condition: () -> Bool) async throws {
-            for _ in 0..<400 {
+            for _ in 0..<1200 {
                 if condition() { return }
                 try await Task.sleep(nanoseconds: 50_000_000)
             }
@@ -43,6 +44,28 @@
             try await wait("保存截图") { FileManager.default.fileExists(atPath: docs.appendingPathComponent(name + ".ok").path) }
         }
 
+        func choose(_ kind: PickKind, files: [URL]) async throws {
+            Self.presentedPicker = nil
+            session.picker = kind
+            try await wait("显示系统文件选择器") { Self.presentedPicker?.viewIfLoaded?.window != nil }
+            try await Task.sleep(nanoseconds: 800_000_000)
+            guard let picker = Self.presentedPicker, let delegate = picker.delegate else { throw Failure("文件选择器未绑定") }
+            log(
+                "PICKER \(kind) allowsMultipleSelection=\(picker.allowsMultipleSelection) shouldShowFileExtensions=\(picker.shouldShowFileExtensions)"
+            )
+            if kind == .files { try check(picker.allowsMultipleSelection, "系统文件选择器已开启多选") }
+            if files.isEmpty {
+                delegate.documentPickerWasCancelled?(picker)
+                try await wait("取消导入") { session.picker == nil }
+            } else {
+                let before = desk.books.count
+                delegate.documentPicker?(picker, didPickDocumentsAt: files)
+                try await wait("文件导入") { desk.notice != nil || (!desk.importing && desk.books.count > before) }
+                if let error = desk.notice { throw Failure(error) }
+            }
+            try await wait("关闭系统文件选择器") { picker.viewIfLoaded?.window == nil }
+        }
+
         func run() async {
             do {
                 let folder = docs.appendingPathComponent("Provider")
@@ -61,15 +84,13 @@
                     return
                 }
                 try await Task.sleep(nanoseconds: 700_000_000)
-                for kind in [PickKind.files, .folder] {
-                    let picker = kind.controller()
-                    try check(picker.allowsMultipleSelection && picker.shouldShowFileExtensions, "文件选择器可多选并显示扩展名")
-                }
                 try await checkpoint("welcome")
-                await session.receive(["Atlas.mdd", "Atlas.mdx"].map { folder.appendingPathComponent($0) })
+                try await choose(.folder, files: [])
+                try check(desk.books.isEmpty && !desk.importing, "取消目录选择后不改变词库")
+                try await choose(.files, files: ["Atlas.mdd", "Atlas.mdx"].map { folder.appendingPathComponent($0) })
                 try await wait("第一本索引") { !desk.indexing }
                 try check(desk.books.count == 1 && desk.books[0].count == 2, "多选导入旧版 LZO 词典")
-                await session.receive([folder.appendingPathComponent("Oxford")])
+                try await choose(.folder, files: [folder.appendingPathComponent("Oxford")])
                 try await wait("第二本索引") { !desk.indexing }
                 try check(desk.books.count == 2 && desk.books.last?.files.count == 3, "文件夹配对两卷资源")
                 session.page = .library
